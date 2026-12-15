@@ -1,0 +1,55 @@
+# Inputs → outputs map
+
+What a user can enter, and everything the app can work out from it. Status: ✅ in the
+geometry engine now · 🔜 planned (phase noted).
+
+## Conventions
+
+| Thing | Stored as | Accepted input | Written as |
+|---|---|---|---|
+| Plane | dip direction / dip | dip direction/dip (default), right-hand-rule strike/dip, strike/dip + dip quadrant (e.g. 030/40 SE) | `120/40` (dip direction/dip), also `030/40 RHR` |
+| Line | trend / plunge | trend/plunge; rake on a plane | `30→200` (plunge→trend) |
+| Rake | 0–180° | measured inside the plane from the RHR strike direction, turning down-dip (90° = dip line) | `rake 60°` |
+
+Projection: lower hemisphere. Internally every orientation is a unit vector with x = North,
+y = East, z = Down; lines are axial, so upward vectors are flipped down.
+
+Every result comes with a one-line summary and numbered reasoning steps (`Derivation`), so
+the app can show *why*, not just *what*.
+
+## One item
+
+| Input | Output | Status |
+|---|---|---|
+| Plane | Great circle; pole; RHR strike; dip line | ✅ |
+| Plane + azimuth | Apparent dip in that vertical section | ✅ |
+| Plane + rake | Line in the plane (e.g. slickenline) | ✅ |
+| Line | Point; plane perpendicular to it (plane from pole) | ✅ |
+
+## Two items
+
+| Input | Output | Status |
+|---|---|---|
+| Plane + plane | Intersection line; dihedral angles (acute and obtuse) | ✅ |
+| Plane + plane | Bisecting planes | 🔜 phase 5 |
+| Line + line | Angle; plane containing both; acute and obtuse bisectors | ✅ |
+| Two apparent dips | True dip and dip direction of the bed | ✅ |
+| Line + plane | Angle between them; rake, if the line lies in the plane | ✅ |
+| Line + plane | Projection of the line onto the plane | 🔜 phase 5 |
+
+## Many items (data sets)
+
+| Input | Output | Status |
+|---|---|---|
+| Many bedding planes | π-diagram: best-fit great circle through poles → fold axis (π-axis); β-axis from intersections | 🔜 phase 5 |
+| Many poles / lines | Mean orientation, Fisher K and α95, eigenvectors (cluster vs girdle) | 🔜 phase 5 |
+| Many poles / lines | Density contours (Kamb, 1% area) | 🔜 phase 5 |
+| Fold limbs + axial plane | Interlimb angle, fold classification by plunge/axial plane dip | 🔜 phase 5 |
+| Data + rotation axis/angle | Rotated data (unfolding, tilt correction, restoring paleocurrents) | 🔜 phase 5 |
+| Fault plane + slickenline + sense | P and T axes, kinematic plane | 🔜 later |
+| Slope face + discontinuities + friction angle | Planar, wedge and toppling feasibility (Markland test) | 🔜 later |
+
+## Not inputs yet
+
+Small circles / cones (needed for rotations and α95) are already drawable by the projection
+module and will be exposed in phase 5.

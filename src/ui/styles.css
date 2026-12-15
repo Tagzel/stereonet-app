@@ -1,0 +1,70 @@
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #d0d7de;
+  --grid: #c9d1d9;
+  --accent: #1f6feb;
+  --error: #cf222e;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.25rem; margin: 0; }
+h2 { font-size: 0.95rem; margin: 0 0 0.6rem; }
+.app header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
+  padding: 0.75rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.toolbar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.segmented button { border: 0; background: transparent; padding: 0.35rem 0.7rem; cursor: pointer; font: inherit; }
+.segmented button[aria-pressed='true'] { background: var(--accent); color: #fff; }
+main {
+  display: grid; grid-template-columns: minmax(280px, 340px) minmax(360px, 1fr) minmax(300px, 400px);
+  gap: 1rem; padding: 1rem; align-items: start;
+}
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem; margin-bottom: 1rem; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.6rem; margin-bottom: 1rem; }
+form label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); gap: 0.2rem; }
+form label.wide, form button, form .error { grid-column: 1 / -1; }
+input, select { width: 100%; min-width: 0; font: inherit; font-size: 0.9rem; padding: 0.3rem 0.4rem; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); background: #fff; }
+input[type="checkbox"] { width: auto; flex-shrink: 0; padding: 0; }
+button[type='submit'] {
+  background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 0.45rem; font: inherit; cursor: pointer;
+}
+.error { color: var(--error); font-size: 0.85rem; margin: 0; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+.items { list-style: none; margin: 0; padding: 0; }
+.items li { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0; border-bottom: 1px solid #eef1f4; white-space: nowrap; }
+.items .small { font-size: 0.8rem; color: var(--muted); display: inline-flex; align-items: center; gap: 0.2rem; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+button.link { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 0.9rem; }
+.net-column { position: sticky; top: 1rem; }
+.net { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem; }
+.net svg { width: 100%; height: auto; display: block; touch-action: none; }
+.net figcaption { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); padding: 0 0.5rem 0.3rem; }
+.net .cursor { font-family: ui-monospace, monospace; }
+.net-bg { fill: #fff; }
+.grid path, .grid line { fill: none; stroke: var(--grid); stroke-width: 0.6; }
+.primitive { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+circle.centre { fill: var(--ink); }
+.cardinal line { stroke: var(--ink); stroke-width: 1.2; }
+.cardinal text { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.plane { fill: none; stroke: currentColor; stroke-width: 2; }
+.pole { fill: currentColor; }
+.point { fill: currentColor; stroke: #fff; stroke-width: 1.5; }
+.label { font-size: 12px; font-weight: 600; fill: currentColor; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.label.small { font-size: 10px; }
+.derived-plane { fill: none; stroke: #444; stroke-width: 1.2; stroke-dasharray: 5 4; }
+.derived-line polygon { fill: #fff; stroke: #222; stroke-width: 1.4; }
+.legend { margin: 0.5rem 0.25rem; }
+.result { border-bottom: 1px solid #eef1f4; padding: 0.4rem 0; font-size: 0.88rem; }
+.result summary { cursor: pointer; line-height: 1.35; }
+.result ol { margin: 0.4rem 0 0.2rem; padding-left: 1.3rem; color: #333; }
+.result li { margin-bottom: 0.25rem; }
