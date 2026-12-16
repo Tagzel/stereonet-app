@@ -28,6 +28,13 @@ export interface Result {
   draw: Drawable[];
 }
 
+/** Next free label with a prefix: P1, P2… or L1, L2… */
+export function nextLabel(items: Item[], prefix: string): string {
+  let n = items.filter((i) => i.label.startsWith(prefix)).length + 1;
+  while (items.some((i) => i.label === `${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
 export const PALETTE = ['#1f6feb', '#d1242f', '#1a7f37', '#8250df', '#bf8700', '#0a7c86', '#cf222e', '#6e7781'];
 
 /** Compute every result that the current items allow (phase 5 will extend this). */

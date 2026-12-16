@@ -4,7 +4,8 @@ import type { NetType } from '../projection/projection';
 import { ApparentDipTool } from './ApparentDipTool';
 import { Explanation } from './Explanation';
 import { InputPanel, type PlaneConvention } from './InputPanel';
-import { deriveAll, PALETTE, type Drawable, type Item } from './model';
+import { MODE_HINT, MODE_LABEL, type ClickMode, type Snap } from './clickTools';
+import { deriveAll, nextLabel, PALETTE, type Drawable, type Item } from './model';
 import { Stereonet } from './Stereonet';
 
 let nextId = 1;
@@ -23,6 +24,8 @@ export function App() {
   const [showDerived, setShowDerived] = useState(true);
   const [convention, setConvention] = useState<PlaneConvention>('dipdir');
   const [apparent, setApparent] = useState<Line | null>(null);
+  const [mode, setMode] = useState<ClickMode>('none');
+  const [snap, setSnap] = useState<Snap>(1);
 
   const results = useMemo(() => deriveAll(items.filter((i) => i.visible)), [items]);
   const derived: Drawable[] = useMemo(() => {
@@ -30,11 +33,12 @@ export function App() {
     return apparent ? [...d, { kind: 'line', line: apparent }] : d;
   }, [results, showDerived, apparent]);
 
-  const color = () => PALETTE[items.length % PALETTE.length];
-  const addPlane = (p: Plane, label: string) =>
-    setItems((xs) => [...xs, { id: newId(), label, color: color(), visible: true, kind: 'plane', plane: p, showPole: true }]);
-  const addLine = (l: Line, label: string) =>
-    setItems((xs) => [...xs, { id: newId(), label, color: color(), visible: true, kind: 'line', line: l }]);
+  const color = (xs: Item[]) => PALETTE[xs.length % PALETTE.length];
+  // Labels default to the next free P…/L… name, worked out from the latest list (clicks can come fast).
+  const addPlane = (p: Plane, label?: string) =>
+    setItems((xs) => [...xs, { id: newId(), label: label ?? nextLabel(xs, 'P'), color: color(xs), visible: true, kind: 'plane', plane: p, showPole: true }]);
+  const addLine = (l: Line, label?: string) =>
+    setItems((xs) => [...xs, { id: newId(), label: label ?? nextLabel(xs, 'L'), color: color(xs), visible: true, kind: 'line', line: l }]);
   const update = (id: string, patch: Partial<Item>) =>
     setItems((xs) => xs.map((x) => (x.id === id ? ({ ...x, ...patch } as Item) : x)));
   const remove = (id: string) => setItems((xs) => xs.filter((x) => x.id !== id));
@@ -58,7 +62,7 @@ export function App() {
           <InputPanel items={items} convention={convention} onConventionChange={setConvention} onAddPlane={addPlane} onAddLine={addLine} />
           <section className="panel" aria-label="Data">
             <h2>Data</h2>
-            {items.length === 0 && <p className="muted">Nothing yet. Add a plane or a line above.</p>}
+            {items.length === 0 && <p className="muted">Nothing yet. Type a plane or a line above, or pick a click mode and click the net.</p>}
             <ul className="items">
               {items.map((it) => (
                 <li key={it.id}>
@@ -81,7 +85,33 @@ export function App() {
         </aside>
 
         <section className="net-column">
-          <Stereonet net={net} items={items} derived={derived} showGrid={showGrid} />
+          <div className="pick-bar">
+            <span>Click to add:</span>
+            <div className="segmented" role="group" aria-label="Click on the net to add">
+              {(Object.keys(MODE_LABEL) as ClickMode[]).map((m) => (
+                <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>
+              ))}
+            </div>
+            <label>
+              Snap{' '}
+              <select value={snap} onChange={(e) => setSnap(Number(e.target.value) as Snap)} aria-label="Snap clicked values">
+                <option value={1}>1°</option>
+                <option value={5}>5°</option>
+                <option value={0}>off</option>
+              </select>
+            </label>
+          </div>
+          <p className="pick-hint muted">{MODE_HINT[mode]}</p>
+          <Stereonet
+            net={net}
+            items={items}
+            derived={derived}
+            showGrid={showGrid}
+            mode={mode}
+            snap={snap}
+            onAddLine={(l) => addLine(l)}
+            onAddPlane={(p) => addPlane(p)}
+          />
           <p className="legend muted">
             Planes: great circles · ▪ poles · ● lines · △ derived lines · dashed: derived planes.
             Notation: planes as dip direction/dip (120/40), lines as plunge→trend (30→200).
