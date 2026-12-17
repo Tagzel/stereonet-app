@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
-import { fmtLine, fmtPlane, poleOf, vectorToLine, type Line, type Plane } from '../geometry';
-import { greatCirclePoints, netGrid, projectLine, unprojectPoint, type NetPoint, type NetType } from '../projection/projection';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fmtLine, fmtPlane, poleOf, type Line, type Plane } from '../geometry';
+import { greatCirclePoints, netGrid, projectLine, type NetPoint, type NetType } from '../projection/projection';
+import { lineAtPoint, resolveClick, type ClickMode, type ClickResult, type Snap } from './clickTools';
 import type { Drawable, Item } from './model';
 
 const R = 200; // net radius in SVG units
@@ -17,21 +18,60 @@ interface Props {
   items: Item[];
   derived: Drawable[];
   showGrid: boolean;
+  mode: ClickMode;
+  snap: Snap;
+  onAddLine: (l: Line) => void;
+  onAddPlane: (p: Plane) => void;
 }
 
-export function Stereonet({ net, items, derived, showGrid }: Props) {
+export function Stereonet({ net, items, derived, showGrid, mode, snap, onAddLine, onAddPlane }: Props) {
   const grid = useMemo(() => netGrid(net), [net]);
   const svgRef = useRef<SVGSVGElement>(null);
   const [cursor, setCursor] = useState<Line | null>(null);
+  /** First point picked in "plane through 2 points" mode. */
+  const [first, setFirst] = useState<Line | null>(null);
+  const [pressed, setPressed] = useState(false);
 
-  function onMove(e: React.PointerEvent<SVGSVGElement>) {
+  // Changing mode abandons a half-finished two-point pick; Escape does too.
+  useEffect(() => setFirst(null), [mode]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFirst(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  function lineAtEvent(e: React.PointerEvent<SVGSVGElement>): Line | null {
     const svg = svgRef.current;
-    if (!svg) return;
+    if (!svg) return null;
     const rect = svg.getBoundingClientRect();
     const sx = ((e.clientX - rect.left) / rect.width) * SIZE - SIZE / 2;
     const sy = ((e.clientY - rect.top) / rect.height) * SIZE - SIZE / 2;
-    const v = unprojectPoint({ x: sx / R, y: -sy / R }, net);
-    setCursor(v ? vectorToLine(v) : null);
+    return lineAtPoint({ x: sx / R, y: -sy / R }, net);
+  }
+
+  const preview: ClickResult | null = cursor ? resolveClick(mode, cursor, snap, first) : null;
+
+  // Press, optionally drag to adjust, release to add. Works the same for mouse, pen and touch.
+  function onDown(e: React.PointerEvent<SVGSVGElement>) {
+    if (mode === 'none' || e.button !== 0) return;
+    const l = lineAtEvent(e);
+    if (!l) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setPressed(true);
+    setCursor(l);
+  }
+
+  function onUp(e: React.PointerEvent<SVGSVGElement>) {
+    if (!pressed) return;
+    setPressed(false);
+    const l = lineAtEvent(e);
+    if (!l) return;
+    const r = resolveClick(mode, l, snap, first);
+    if (!r) return;
+    if (r.kind === 'line') onAddLine(r.line);
+    else if (r.kind === 'first') setFirst(r.line);
+    else if (r.kind === 'plane') { onAddPlane(r.plane); setFirst(null); }
+    if (e.pointerType !== 'mouse') setCursor(null);
   }
 
   const planeLabel = (p: Plane) => {
@@ -47,8 +87,12 @@ export function Stereonet({ net, items, derived, showGrid }: Props) {
         viewBox={`${-SIZE / 2} ${-SIZE / 2} ${SIZE} ${SIZE}`}
         role="img"
         aria-label={`${net === 'equal-area' ? 'Equal-area (Schmidt)' : 'Equal-angle (Wulff)'} stereonet, lower hemisphere`}
-        onPointerMove={onMove}
-        onPointerLeave={() => setCursor(null)}
+        className={mode === 'none' ? undefined : 'picking'}
+        onPointerMove={(e) => setCursor(lineAtEvent(e))}
+        onPointerLeave={() => { if (!pressed) setCursor(null); }}
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+        onPointerCancel={() => { setPressed(false); setCursor(null); }}
       >
         <defs>
           <clipPath id="primitive">
@@ -120,11 +164,48 @@ export function Stereonet({ net, items, derived, showGrid }: Props) {
             </g>
           );
         })}
+
+        <PickPreview net={net} first={first} preview={preview} />
       </svg>
       <figcaption>
         <span>{net === 'equal-area' ? 'Equal-area (Schmidt) net' : 'Equal-angle (Wulff) net'} · lower hemisphere</span>
-        <span className="cursor">{cursor ? `Cursor: ${fmtLine(cursor)}` : ' '}</span>
+        <span className="cursor" aria-live="polite">
+          {preview
+            ? preview.kind === 'error'
+              ? first
+                ? `First point ${fmtLine(first)}. ${preview.text} (Esc to cancel)`
+                : preview.text
+              : `${pressed ? 'Release' : 'Click'} to add ${preview.text}`
+            : cursor
+                ? `Cursor: ${fmtLine(cursor)}`
+                : ' '}
+        </span>
       </figcaption>
     </figure>
+  );
+}
+
+/** Ghost of what a click would add, plus the first point of a two-point pick. */
+function PickPreview({ net, first, preview }: { net: NetType; first: Line | null; preview: ClickResult | null }) {
+  const firstAt = first && toSvg(projectLine(first, net));
+  return (
+    <g className="pick-preview" pointerEvents="none">
+      {firstAt && <circle cx={firstAt.x} cy={firstAt.y} r={6} className="pick-first" />}
+      {preview?.kind === 'plane' && (
+        <>
+          <path d={pathOf(greatCirclePoints(preview.plane, net))} className="pick-plane" />
+          <PickMark at={toSvg(projectLine(poleOf(preview.plane), net))} square />
+        </>
+      )}
+      {(preview?.kind === 'line' || preview?.kind === 'first') && <PickMark at={toSvg(projectLine(preview.line, net))} />}
+    </g>
+  );
+}
+
+function PickMark({ at, square }: { at: { x: number; y: number }; square?: boolean }) {
+  return square ? (
+    <rect x={at.x - 4.5} y={at.y - 4.5} width={9} height={9} className="pick-mark" />
+  ) : (
+    <circle cx={at.x} cy={at.y} r={5.5} className="pick-mark" />
   );
 }

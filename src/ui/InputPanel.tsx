@@ -9,7 +9,7 @@ import {
   type Line,
   type Plane,
 } from '../geometry';
-import type { Item } from './model';
+import { nextLabel as freeLabel, type Item } from './model';
 
 export type PlaneConvention = 'dipdir' | 'rhr' | 'quadrant';
 
@@ -38,11 +38,7 @@ export function InputPanel({ items, convention, onConventionChange, onAddPlane, 
   const [lineError, setLineError] = useState('');
 
   const planes = items.filter((i) => i.kind === 'plane');
-  const nextLabel = (prefix: string) => {
-    let n = items.filter((i) => i.label.startsWith(prefix)).length + 1;
-    while (items.some((i) => i.label === `${prefix}${n}`)) n++;
-    return `${prefix}${n}`;
-  };
+  const nextLabel = (prefix: string) => freeLabel(items, prefix);
 
   function submitPlane(e: React.FormEvent) {
     e.preventDefault();
