@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { apparentDip, GeometryError, type Derivation, type Line } from '../geometry';
-import type { Item } from './model';
+import { apparentDip, fmtAzimuth, GeometryError, normAzimuth, type Derivation, type Line } from '../geometry';
+import type { Addable, Item } from './model';
 import { Explanation } from './Explanation';
 
 interface Props {
   items: Item[];
   onResult: (l: Line | null) => void;
+  onAdd: (a: Addable) => void;
 }
 
-export function ApparentDipTool({ items, onResult }: Props) {
+export function ApparentDipTool({ items, onResult, onAdd }: Props) {
   const planes = items.filter((i) => i.kind === 'plane');
   const [planeId, setPlaneId] = useState('');
   const [az, setAz] = useState('');
@@ -47,7 +48,13 @@ export function ApparentDipTool({ items, onResult }: Props) {
         <button type="submit">Calculate</button>
         {error && <p className="error" role="alert">{error}</p>}
       </form>
-      {result && <Explanation derivation={result} />}
+      {result && (
+        <Explanation
+          derivation={result}
+          addable={[{ name: `app. dip ${fmtAzimuth(normAzimuth(Number(az)))}`, drawable: { kind: 'line', line: result.value } }]}
+          onAdd={onAdd}
+        />
+      )}
     </section>
   );
 }
