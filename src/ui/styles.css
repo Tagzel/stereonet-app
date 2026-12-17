@@ -84,3 +84,19 @@ button.add:hover { background: #eef4ff; }
 .pick-bar .segmented button { font-size: 0.82rem; }
 .pick-bar select { width: auto; font-size: 0.82rem; padding: 0.2rem 0.3rem; }
 .pick-hint { margin: 0 0 0.5rem; }
+.derived-cone { fill: none; stroke: #444; stroke-width: 1.2; stroke-dasharray: 2 3; }
+.derived-plane.active, .derived-cone.active { stroke: #e36209; stroke-width: 2.2; }
+.derived-line.active polygon { fill: #fff3e6; stroke: #e36209; stroke-width: 2; }
+.derived-label.active { fill: #b34700; font-weight: 600; }
+.results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.results-head select { width: auto; }
+.results-head .small { font-size: 0.8rem; color: var(--muted); }
+.count { display: inline-block; min-width: 1.4em; padding: 0 0.35em; border-radius: 999px; background: #eef1f4; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-align: center; }
+.small-print { font-size: 0.78rem; margin: 0.2rem 0 0.4rem; }
+.result-group { border-top: 1px solid var(--line); padding: 0.45rem 0 0.2rem; }
+.result-group > summary { cursor: pointer; display: flex; align-items: center; gap: 0.4rem; list-style-position: inside; }
+.result-group > summary::-webkit-details-marker { margin-right: 0.2rem; }
+.draw-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+.result:hover { background: #fafbfc; }
+.result.no-answer summary { color: var(--muted); }
+.results-panel { max-height: 75vh; overflow-y: auto; }

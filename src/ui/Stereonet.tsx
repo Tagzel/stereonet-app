@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fmtLine, fmtPlane, poleOf, type Line, type Plane } from '../geometry';
-import { greatCirclePoints, netGrid, projectLine, type NetPoint, type NetType } from '../projection/projection';
+import { fmtAngle, fmtLine, fmtPlane, lineToVector, poleOf, type Line, type Plane } from '../geometry';
+import { greatCirclePoints, netGrid, projectLine, smallCirclePolylines, type NetPoint, type NetType } from '../projection/projection';
 import { lineAtPoint, resolveClick, type ClickMode, type ClickResult, type Snap } from './clickTools';
 import type { Drawable, Item } from './model';
 
@@ -124,22 +124,10 @@ export function Stereonet({ net, items, derived, showGrid, mode, snap, onAddLine
         })}
         <circle r={2} className="centre" />
 
-        {derived.map((d, i) =>
-          d.kind === 'plane' ? (
-            <g key={`d${i}`}>
-              <path d={pathOf(greatCirclePoints(d.plane, net))} className="derived-plane" />
-              {d.label && (
-                <text x={planeLabel(d.plane).x + 6} y={planeLabel(d.plane).y + 14} className="label derived-label">{d.label}</text>
-              )}
-            </g>
-          ) : (
-            <g key={`d${i}`} className="derived-line" transform={`translate(${toSvg(projectLine(d.line, net)).x},${toSvg(projectLine(d.line, net)).y})`}>
-              <polygon points="0,-7 6.5,4.5 -6.5,4.5" />
-              {d.label && <text x={8} y={12} className="label derived-label">{d.label}</text>}
-              <title>{d.label ? `${d.label}: ${fmtLine(d.line)}` : fmtLine(d.line)}</title>
-            </g>
-          ),
-        )}
+        {/* Highlighted (hovered or open) results are drawn last, on top. */}
+        {[...derived.filter((d) => !d.active), ...derived.filter((d) => d.active)].map((d, i) => (
+          <DerivedMark key={`d${i}`} d={d} net={net} />
+        ))}
 
         {items.filter((it) => it.visible).map((it) => {
           if (it.kind === 'plane') {
@@ -213,5 +201,41 @@ function PickMark({ at, square }: { at: { x: number; y: number }; square?: boole
     <rect x={at.x - 4.5} y={at.y - 4.5} width={9} height={9} className="pick-mark" />
   ) : (
     <circle cx={at.x} cy={at.y} r={5.5} className="pick-mark" />
+  );
+}
+
+/** A derived plane (dashed great circle), line (hollow triangle) or cone (small circle). */
+function DerivedMark({ d, net }: { d: Drawable; net: NetType }) {
+  const cls = d.active ? ' active' : '';
+  if (d.kind === 'plane') {
+    const at = toSvg(projectLine({ trend: d.plane.dipDirection, plunge: d.plane.dip }, net));
+    return (
+      <g>
+        <path d={pathOf(greatCirclePoints(d.plane, net))} className={`derived-plane${cls}`}>
+          <title>{d.label ? `${d.label}: ${fmtPlane(d.plane)}` : fmtPlane(d.plane)}</title>
+        </path>
+        {d.label && <text x={at.x + 6} y={at.y + 14} className={`label derived-label${cls}`}>{d.label}</text>}
+      </g>
+    );
+  }
+  if (d.kind === 'cone') {
+    const at = toSvg(projectLine(d.axis, net));
+    return (
+      <g>
+        {smallCirclePolylines(lineToVector(d.axis), d.angle, net).map((pts, i) => (
+          <path key={i} d={pathOf(pts)} className={`derived-cone${cls}`} />
+        ))}
+        <title>{`${d.label ?? 'cone'}: ${fmtAngle(d.angle, 1)}° around ${fmtLine(d.axis)}`}</title>
+        {d.label && <text x={at.x - 8} y={at.y - 10} textAnchor="end" className={`label derived-label${cls}`}>{d.label}</text>}
+      </g>
+    );
+  }
+  const at = toSvg(projectLine(d.line, net));
+  return (
+    <g className={`derived-line${cls}`} transform={`translate(${at.x},${at.y})`}>
+      <polygon points="0,-7 6.5,4.5 -6.5,4.5" />
+      {d.label && <text x={8} y={12} className={`label derived-label${cls}`}>{d.label}</text>}
+      <title>{d.label ? `${d.label}: ${fmtLine(d.line)}` : fmtLine(d.line)}</title>
+    </g>
   );
 }

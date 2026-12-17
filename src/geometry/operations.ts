@@ -276,3 +276,81 @@ export function bisectorsOfLines(a: Line, b: Line, names: [string, string] = ['A
     ],
   };
 }
+
+// ---------------------------------------------------------------------------
+// Bisecting planes and projections
+// ---------------------------------------------------------------------------
+
+export interface BisectingPlanes {
+  /** Bisects the acute dihedral angle. */
+  readonly acute: Plane;
+  /** Bisects the obtuse dihedral angle. */
+  readonly obtuse: Plane;
+  /** Acute dihedral angle, degrees. */
+  readonly angle: number;
+}
+
+/** Trace directions of two planes in the profile plane perpendicular to their intersection. */
+function profileTraces(a: Plane, b: Plane) {
+  const c = cross(planeNormal(a), planeNormal(b));
+  if (toDeg(Math.asin(clampUnit(norm(c)))) < PARALLEL_TOLERANCE_DEG) return null;
+  const axis = normalize(c);
+  let ta = normalize(cross(axis, planeNormal(a)));
+  const tb = normalize(cross(axis, planeNormal(b)));
+  if (dot(ta, tb) < 0) ta = negate(ta); // take the senses that enclose the acute angle
+  return { axis, ta, tb };
+}
+
+/** The two planes that bisect the dihedral angles between planes a and b (both contain their intersection). */
+export function bisectingPlanes(a: Plane, b: Plane, names: [string, string] = ['A', 'B']): Derivation<BisectingPlanes> {
+  const t = profileTraces(a, b);
+  if (!t) throw new GeometryError(`Planes ${names[0]} and ${names[1]} are parallel, so they have no bisecting planes.`);
+  const { axis, ta, tb } = t;
+  const angle = toDeg(Math.acos(clampUnit(dot(ta, tb))));
+  const acute = normalToPlane(cross(axis, add(ta, tb)));
+  const obtuse = normalToPlane(cross(axis, sub(ta, tb)));
+  const value = { acute, obtuse, angle };
+  const i = vectorToLine(axis);
+  return {
+    value,
+    summary: `Planes bisecting ${names[0]} and ${names[1]}: ${fmtPlane(acute)} (acute ${deg(angle)} angle) and ${fmtPlane(obtuse)} (obtuse ${deg(180 - angle)} angle).`,
+    steps: [
+      `${names[0]} is ${describePlane(a)}; ${names[1]} is ${describePlane(b)}. They meet along ${fmtLine(i)}.`,
+      `Every bisecting plane contains that intersection line. Look down the intersection (in the plane perpendicular to it, ${fmtPlane(poleToPlane(i))}): the two planes show as two lines ${deg(angle)} apart.`,
+      `On the net, the poles of the bisecting planes lie on the great circle through the two poles, halfway between them (and 90° from that point).`,
+      `The plane bisecting the acute ${deg(angle)} angle is ${describePlane(acute)}.`,
+      `The plane bisecting the obtuse ${deg(180 - angle)} angle is ${describePlane(obtuse)}. The two bisecting planes are perpendicular.`,
+    ],
+  };
+}
+
+export interface LineOnPlane {
+  /** The line in the plane closest to the given line (its orthogonal projection). */
+  readonly projection: Line;
+  /** The plane that contains the line and the plane's pole (perpendicular to the plane). */
+  readonly perpendicularPlane: Plane;
+  readonly angle: number;
+}
+
+/** Orthogonal projection of a line onto a plane. */
+export function projectLineOntoPlane(l: Line, p: Plane, names: [string, string] = ['L', 'P']): Derivation<LineOnPlane> {
+  const v = lineToVector(l);
+  const n = planeNormal(p);
+  const inPlane = sub(v, scale(n, dot(v, n)));
+  if (norm(inPlane) < 1e-6) {
+    throw new GeometryError(`${names[0]} is the pole of ${names[1]}, so its projection onto the plane is a point, not a line.`);
+  }
+  const projection = vectorToLine(inPlane);
+  const perpendicularPlane = normalToPlane(cross(v, n));
+  const angle = 90 - toDeg(Math.acos(Math.abs(clampUnit(dot(v, n)))));
+  const value = { projection, perpendicularPlane, angle };
+  return {
+    value,
+    summary: `${names[0]} projects onto ${names[1]} as ${fmtLine(projection)}; the plane through ${names[0]} perpendicular to ${names[1]} is ${fmtPlane(perpendicularPlane)}.`,
+    steps: [
+      `${names[0]} is ${describeLine(l)}; ${names[1]} is ${describePlane(p)} with pole ${fmtLine(poleOf(p))}.`,
+      `Draw the great circle through ${names[0]} and the pole of ${names[1]}. That plane, ${describePlane(perpendicularPlane)}, contains ${names[0]} and is perpendicular to ${names[1]}.`,
+      `Where it crosses ${names[1]} is the projection of ${names[0]} onto the plane: ${describeLine(projection)}. It is the line in ${names[1]} closest to ${names[0]}, ${deg(angle)} away.`,
+    ],
+  };
+}

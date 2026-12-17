@@ -36,3 +36,24 @@ export const describePlane = (p: Plane): string =>
 
 export const describeLine = (l: Line): string =>
   `${fmtLine(l)} (plunges ${fmtAngle(l.plunge)}° toward ${fmtAzimuth(l.trend)}°)`;
+
+/** Dip quadrant of a dip direction, e.g. 120 → "SE", 90 → "E". */
+export function dipQuadrant(dipDirection: number): string {
+  const d = Number(dipDirection.toFixed(0)) % 360;
+  const exact: Record<number, string> = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+  if (d in exact) return exact[d];
+  return d < 90 ? 'NE' : d < 180 ? 'SE' : d < 270 ? 'SW' : 'NW';
+}
+
+/** Strike as a quadrant bearing from North, e.g. 030 → "N30°E", 330 → "N30°W", 090 → "N90°E". */
+export function strikeBearing(strike: number): string {
+  let a = Number(strike.toFixed(0)) % 360;
+  if (a > 90 && a < 270) a = (a + 180) % 360;
+  else if (a === 270) a = 90;
+  if (a > 180) a -= 360;
+  return a === 0 ? 'N0°E' : a > 0 ? `N${a}°E` : `N${-a}°W`;
+}
+
+/** Plane in textbook strike-and-quadrant notation, e.g. "N30°E, 40°SE". */
+export const fmtPlaneQuadrant = (p: Plane): string =>
+  `${strikeBearing(strikeOf(p))}, ${fmtAngle(p.dip)}°${dipQuadrant(p.dipDirection)}`;
