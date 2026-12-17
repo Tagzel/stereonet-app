@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 import { fmtLine, fmtPlane, fmtPlaneRHR, line, plane, type Line, type Plane } from '../geometry';
 import type { NetType } from '../projection/projection';
 import { ApparentDipTool } from './ApparentDipTool';
-import { Explanation } from './Explanation';
 import { FaultTool } from './FaultTool';
 import { SlipTool } from './SlipTool';
 import { InputPanel, type PlaneConvention } from './InputPanel';
 import { MODE_HINT, MODE_LABEL, type ClickMode, type Snap } from './clickTools';
-import { addableOf, deriveAll, nextLabel, PALETTE, uniqueLabel, type Addable, type Drawable, type Item } from './model';
+import { deriveAll, nextLabel, PALETTE, uniqueLabel, type Addable, type Drawable, type Item, type ResultGroup } from './model';
+import { ResultsPanel } from './ResultsPanel';
 import { Stereonet } from './Stereonet';
 
 let nextId = 1;
@@ -31,13 +31,21 @@ export function App() {
   const [mode, setMode] = useState<ClickMode>('none');
   const [snap, setSnap] = useState<Snap>(1);
 
+  const [drawGroups, setDrawGroups] = useState<Record<ResultGroup, boolean>>({ set: true, pair: true, item: false });
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+
   const results = useMemo(() => deriveAll(items.filter((i) => i.visible)), [items]);
   const derived: Drawable[] = useMemo(() => {
-    const d = showDerived ? results.flatMap((r) => r.draw) : [];
+    const d = results.flatMap((r) => {
+      const active = r.id === hovered || opened.has(r.id);
+      if (active) return r.draw.map((x) => ({ ...x, active: true }));
+      return showDerived && !r.quiet && drawGroups[r.group] ? r.draw : [];
+    });
     const tools: Drawable[] = [...faultDraw, ...slipDraw];
     if (apparent) tools.push({ kind: 'line', line: apparent });
     return [...d, ...tools];
-  }, [results, showDerived, apparent, faultDraw, slipDraw]);
+  }, [results, showDerived, drawGroups, hovered, opened, apparent, faultDraw, slipDraw]);
 
   const color = (xs: Item[]) => PALETTE[xs.length % PALETTE.length];
   // Labels default to the next free P…/L… name, worked out from the latest list (clicks can come fast).
@@ -124,19 +132,25 @@ export function App() {
             onAddPlane={(p) => addPlane(p)}
           />
           <p className="legend muted">
-            Planes: great circles · ▪ poles · ● lines · △ derived lines · dashed: derived planes. Open a result and press “+ Add … to data” to use it in other results.
+            Planes: great circles · ▪ poles · ● lines · △ derived lines · dashed: derived planes · dotted circle: α95 cone. Point at a result to highlight it; open it and press “+ Add … to data” to use it in other results.
             Notation: planes as dip direction/dip (120/40), lines as plunge→trend (30→200).
           </p>
         </section>
 
         <aside className="right">
-          <section className="panel" aria-label="Results">
-            <h2>Results</h2>
-            {results.length === 0 && <p className="muted">Results appear here as soon as you add data.</p>}
-            {results.map((r) => (
-              <Explanation key={r.id} derivation={r.derivation} title={r.title} addable={addableOf(r)} onAdd={addResult} />
-            ))}
-          </section>
+          <ResultsPanel
+            items={items}
+            results={results}
+            drawGroups={drawGroups}
+            onDrawGroupsChange={setDrawGroups}
+            onHover={setHovered}
+            onToggle={(id, open) => setOpened((s) => {
+              const next = new Set(s);
+              if (open) next.add(id); else next.delete(id);
+              return next;
+            })}
+            onAdd={addResult}
+          />
           <FaultTool items={items} onDraw={setFaultDraw} onAdd={addResult} />
           <SlipTool items={items} onDraw={setSlipDraw} onAdd={addResult} />
           <ApparentDipTool items={items} onResult={setApparent} onAdd={addResult} />

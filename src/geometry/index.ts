@@ -5,3 +5,5 @@ export * from './orientation';
 export * from './types';
 export * from './vector';
 export * from './fault';
+export * from './fold';
+export * from './statistics';

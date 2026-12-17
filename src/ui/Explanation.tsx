@@ -7,12 +7,20 @@ interface Props {
   /** Results the user can add to the data with one click. */
   addable?: Addable[];
   onAdd?: (a: Addable) => void;
+  /** Called with true while the pointer is over the result, false when it leaves. */
+  onHover?: (hovering: boolean) => void;
+  onToggle?: (open: boolean) => void;
 }
 
-export function Explanation({ derivation, title, addable, onAdd }: Props) {
+export function Explanation({ derivation, title, addable, onAdd, onHover, onToggle }: Props) {
   const adds = onAdd && derivation.value !== null ? addable ?? [] : [];
   return (
-    <details className="result">
+    <details
+      className={`result${derivation.value === null ? ' no-answer' : ''}`}
+      onMouseEnter={onHover && (() => onHover(true))}
+      onMouseLeave={onHover && (() => onHover(false))}
+      onToggle={onToggle && ((e) => onToggle((e.currentTarget as HTMLDetailsElement).open))}
+    >
       <summary>
         {title && <strong>{title}: </strong>}
         {derivation.summary}
