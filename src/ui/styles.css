@@ -76,3 +76,11 @@ button.add:hover { background: #eef4ff; }
 .answer-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 0.4rem; }
 .answer-table td { padding: 0.15rem 0.3rem; border-bottom: 1px solid #eef1f4; }
 .answer-table td:first-child { color: var(--muted); }
+.net svg.picking { cursor: crosshair; }
+.pick-plane { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; opacity: 0.8; }
+.pick-mark { fill: none; stroke: var(--accent); stroke-width: 2; }
+.pick-first { fill: var(--accent); stroke: #fff; stroke-width: 1.5; }
+.pick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 0.5rem; font-size: 0.85rem; }
+.pick-bar .segmented button { font-size: 0.82rem; }
+.pick-bar select { width: auto; font-size: 0.82rem; padding: 0.2rem 0.3rem; }
+.pick-hint { margin: 0 0 0.5rem; }

@@ -5,6 +5,10 @@ lines; the app draws them on an equal-area (Schmidt) or equal-angle (Wulff) net 
 everything it can (poles, intersections, angles, rakes, apparent and true dip, bisectors),
 each with a written explanation.
 
+You can type data in, or pick a click mode above the net and click to add a line, a plane by
+its pole, a plane by its dip line, or the plane through two points. A dashed preview shows what
+a click will add, and values snap to 1° or 5° (or not at all).
+
 Runs entirely in the browser (TypeScript + React + SVG, no backend).
 
 ## Run it
