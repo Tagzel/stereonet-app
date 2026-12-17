@@ -37,6 +37,8 @@ the app can show *why*, not just *what*.
 | Line + plane | Angle between them; rake, if the line lies in the plane | ✅ |
 | Line + plane | Projection of the line onto the plane | 🔜 phase 5 |
 
+Any derived result (pole, intersection, plane through two lines, bisector, apparent dip, stress axes…) can be added to the data with one click and used in further results.
+
 ## Many items (data sets)
 
 | Input | Output | Status |
@@ -46,7 +48,8 @@ the app can show *why*, not just *what*.
 | Many poles / lines | Density contours (Kamb, 1% area) | 🔜 phase 5 |
 | Fold limbs + axial plane | Interlimb angle, fold classification by plunge/axial plane dip | 🔜 phase 5 |
 | Data + rotation axis/angle | Rotated data (unfolding, tilt correction, restoring paleocurrents) | 🔜 phase 5 |
-| Fault plane + slickenline + sense | P and T axes, kinematic plane | 🔜 later |
+| Fault plane + slickenline + one sense of slip | Full fault name, M-plane, σ1/σ2/σ3 (Anderson, σ1 at θ = 30° to the fault, adjustable), conjugate fault and its slickenline and name | ✅ |
+| Fault + slickenline + marker + separation (strike or dip), or net slip | Trace of marker, net slip, strike slip, dip slip, throw, heave | ✅ |
 | Slope face + discontinuities + friction angle | Planar, wedge and toppling feasibility (Markland test) | 🔜 later |
 
 ## Not inputs yet

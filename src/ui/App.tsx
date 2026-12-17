@@ -3,9 +3,11 @@ import { fmtLine, fmtPlane, fmtPlaneRHR, line, plane, type Line, type Plane } fr
 import type { NetType } from '../projection/projection';
 import { ApparentDipTool } from './ApparentDipTool';
 import { Explanation } from './Explanation';
+import { FaultTool } from './FaultTool';
+import { SlipTool } from './SlipTool';
 import { InputPanel, type PlaneConvention } from './InputPanel';
 import { MODE_HINT, MODE_LABEL, type ClickMode, type Snap } from './clickTools';
-import { deriveAll, nextLabel, PALETTE, type Drawable, type Item } from './model';
+import { addableOf, deriveAll, nextLabel, PALETTE, uniqueLabel, type Addable, type Drawable, type Item } from './model';
 import { Stereonet } from './Stereonet';
 
 let nextId = 1;
@@ -24,14 +26,18 @@ export function App() {
   const [showDerived, setShowDerived] = useState(true);
   const [convention, setConvention] = useState<PlaneConvention>('dipdir');
   const [apparent, setApparent] = useState<Line | null>(null);
+  const [faultDraw, setFaultDraw] = useState<Drawable[]>([]);
+  const [slipDraw, setSlipDraw] = useState<Drawable[]>([]);
   const [mode, setMode] = useState<ClickMode>('none');
   const [snap, setSnap] = useState<Snap>(1);
 
   const results = useMemo(() => deriveAll(items.filter((i) => i.visible)), [items]);
   const derived: Drawable[] = useMemo(() => {
     const d = showDerived ? results.flatMap((r) => r.draw) : [];
-    return apparent ? [...d, { kind: 'line', line: apparent }] : d;
-  }, [results, showDerived, apparent]);
+    const tools: Drawable[] = [...faultDraw, ...slipDraw];
+    if (apparent) tools.push({ kind: 'line', line: apparent });
+    return [...d, ...tools];
+  }, [results, showDerived, apparent, faultDraw, slipDraw]);
 
   const color = (xs: Item[]) => PALETTE[xs.length % PALETTE.length];
   // Labels default to the next free P…/L… name, worked out from the latest list (clicks can come fast).
@@ -41,6 +47,11 @@ export function App() {
     setItems((xs) => [...xs, { id: newId(), label: label ?? nextLabel(xs, 'L'), color: color(xs), visible: true, kind: 'line', line: l }]);
   const update = (id: string, patch: Partial<Item>) =>
     setItems((xs) => xs.map((x) => (x.id === id ? ({ ...x, ...patch } as Item) : x)));
+  const addResult = (a: Addable) => {
+    const label = uniqueLabel(a.name, items);
+    if (a.drawable.kind === 'plane') addPlane(a.drawable.plane, label);
+    else addLine(a.drawable.line, label);
+  };
   const remove = (id: string) => setItems((xs) => xs.filter((x) => x.id !== id));
 
   return (
@@ -113,7 +124,7 @@ export function App() {
             onAddPlane={(p) => addPlane(p)}
           />
           <p className="legend muted">
-            Planes: great circles · ▪ poles · ● lines · △ derived lines · dashed: derived planes.
+            Planes: great circles · ▪ poles · ● lines · △ derived lines · dashed: derived planes. Open a result and press “+ Add … to data” to use it in other results.
             Notation: planes as dip direction/dip (120/40), lines as plunge→trend (30→200).
           </p>
         </section>
@@ -122,9 +133,13 @@ export function App() {
           <section className="panel" aria-label="Results">
             <h2>Results</h2>
             {results.length === 0 && <p className="muted">Results appear here as soon as you add data.</p>}
-            {results.map((r) => <Explanation key={r.id} derivation={r.derivation} title={r.title} />)}
+            {results.map((r) => (
+              <Explanation key={r.id} derivation={r.derivation} title={r.title} addable={addableOf(r)} onAdd={addResult} />
+            ))}
           </section>
-          <ApparentDipTool items={items} onResult={setApparent} />
+          <FaultTool items={items} onDraw={setFaultDraw} onAdd={addResult} />
+          <SlipTool items={items} onDraw={setSlipDraw} onAdd={addResult} />
+          <ApparentDipTool items={items} onResult={setApparent} onAdd={addResult} />
         </aside>
       </main>
     </div>

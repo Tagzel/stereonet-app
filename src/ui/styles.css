@@ -68,6 +68,14 @@ circle.centre { fill: var(--ink); }
 .result summary { cursor: pointer; line-height: 1.35; }
 .result ol { margin: 0.4rem 0 0.2rem; padding-left: 1.3rem; color: #333; }
 .result li { margin-bottom: 0.25rem; }
+.derived-label { fill: #222; font-weight: 500; font-size: 11px; }
+.add-buttons { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0 0.2rem; }
+button.add { border: 1px solid var(--line); background: #f6f8fa; color: var(--accent); border-radius: 5px; padding: 0.2rem 0.5rem; font: inherit; font-size: 0.8rem; cursor: pointer; }
+button.add:hover { background: #eef4ff; }
+.tool-results { display: grid; gap: 0.2rem; }
+.answer-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 0.4rem; }
+.answer-table td { padding: 0.15rem 0.3rem; border-bottom: 1px solid #eef1f4; }
+.answer-table td:first-child { color: var(--muted); }
 .net svg.picking { cursor: crosshair; }
 .pick-plane { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; opacity: 0.8; }
 .pick-mark { fill: none; stroke: var(--accent); stroke-width: 2; }

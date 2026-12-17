@@ -126,11 +126,17 @@ export function Stereonet({ net, items, derived, showGrid, mode, snap, onAddLine
 
         {derived.map((d, i) =>
           d.kind === 'plane' ? (
-            <path key={`d${i}`} d={pathOf(greatCirclePoints(d.plane, net))} className="derived-plane" />
+            <g key={`d${i}`}>
+              <path d={pathOf(greatCirclePoints(d.plane, net))} className="derived-plane" />
+              {d.label && (
+                <text x={planeLabel(d.plane).x + 6} y={planeLabel(d.plane).y + 14} className="label derived-label">{d.label}</text>
+              )}
+            </g>
           ) : (
             <g key={`d${i}`} className="derived-line" transform={`translate(${toSvg(projectLine(d.line, net)).x},${toSvg(projectLine(d.line, net)).y})`}>
               <polygon points="0,-7 6.5,4.5 -6.5,4.5" />
-              <title>{fmtLine(d.line)}</title>
+              {d.label && <text x={8} y={12} className="label derived-label">{d.label}</text>}
+              <title>{d.label ? `${d.label}: ${fmtLine(d.line)}` : fmtLine(d.line)}</title>
             </g>
           ),
         )}
